@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { SCENES, TOTAL_DIFFS, TOTAL_SCENES, renderPanel, panelBObjects, diffAnchors, DIFF_TYPE_COUNT, SKY_OK } from '../game/src/scenes.js';
+import { SCENES, TOTAL_DIFFS, TOTAL_SCENES, renderPanel, panelBObjects, diffAnchors, DIFF_TYPE_COUNT, SKY_OK, topExtent } from '../game/src/scenes.js';
 import { WORLDS, skyTriplet } from '../game/src/worlds.js';
 import { LAYOUTS } from '../game/src/layouts.js';
 import { ALL_PROPS, DIFF_TYPES } from '../game/src/props.js';
@@ -65,12 +65,46 @@ t('each scene has 11-13 objects', SCENES.every((s) => s.objects.length >= 11 && 
 t('object coords inside panel', SCENES.every((s) => s.objects.every((o) => o.x >= 30 && o.x <= 610 && o.y >= 30 && o.y <= 370)));
 t('no ground object floats in the sky band (outdoor worlds)', SCENES.every((s) => {
   if (['kitchen', 'library', 'sea'].includes(s.worldId)) return true;
-  return s.objects.every((o) => o.y >= 150 || SKY_OK.has(o.kind));
-}), 'ground kinds found at y<150');
+  return s.objects.every((o) => o.y >= 250 || SKY_OK.has(o.kind));
+}), 'ground kinds found at y<250');
 t('sky band uses only flying/light kinds (outdoor worlds)', SCENES.every((s) => {
   if (['kitchen', 'library', 'sea'].includes(s.worldId)) return true;
-  return s.objects.filter((o) => o.y < 150).every((o) => SKY_OK.has(o.kind));
+  return s.objects.filter((o) => o.y < 250).every((o) => SKY_OK.has(o.kind));
 }));
+// Round 4 zone rule, panel B included: the 'pindah' diff shifts y by -16,
+// so panel B ground props may sit at 254 but never below 250; 'tambah'
+// diffs land on spare slots (y >= 270) so they can never float in the sky.
+t('no ground object below y=250 in panel B (outdoor worlds)', SCENES.every((s) => {
+  if (['kitchen', 'library', 'sea'].includes(s.worldId)) return true;
+  return panelBObjects(s).every((o) => o.y >= 250 || SKY_OK.has(o.kind));
+}), 'ground kinds found at y<250 in panel B');
+t('ground props anchored at y>=270 in panel A (outdoor worlds)', SCENES.every((s) => {
+  if (['kitchen', 'library', 'sea'].includes(s.worldId)) return true;
+  return s.objects.every((o) => SKY_OK.has(o.kind) || o.y >= 270);
+}), 'ground kind anchored below y=270 in panel A');
+t('tambah diffs land in the ground zone (outdoor worlds)', SCENES.every((s) => {
+  if (['kitchen', 'library', 'sea'].includes(s.worldId)) return true;
+  return s.diffs.filter((d) => d.type === 'tambah').every((d) => d.y >= 250);
+}), 'tambah diff placed at y<250');
+// Roof clamp: no prop's top may pass y=40, in either panel, even after the
+// 'ukuran' diff (s x 1.4) — panel B objects already carry the diffed scale.
+t('no prop top passes y=40 in panel A (all scenes)', SCENES.every((s) => s.objects.every((o) => o.y - topExtent(o.kind) * o.s >= 40)));
+t('no prop top passes y=40 in panel B (all scenes)', SCENES.every((s) => panelBObjects(s).every((o) => o.y - topExtent(o.kind) * o.s >= 40)));
+// Regression: scene 14 (zoo, Jerapah Tinggi) — the round-3 play shot.
+t('scene 14: no bush/flower/monkey in the sky', (() => {
+  const s = SCENES[14];
+  return s.objects.filter((o) => ['bush', 'flower', 'monkey'].includes(o.kind)).every((o) => o.y >= 270);
+})());
+t('scene 14: giraffe head clears the roof', (() => {
+  const s = SCENES[14];
+  const g = s.objects.find((o) => o.kind === 'giraffe');
+  return g && g.y - topExtent('giraffe') * g.s >= 40;
+})());
+t('scene 14: giraffe is the biggest prop and stands on the ground band', (() => {
+  const s = SCENES[14];
+  const g = s.objects.find((o) => o.kind === 'giraffe');
+  return g && g.y >= 270 && g.s >= 1.2;
+})());
 t('object scales in range', SCENES.every((s) => s.objects.every((o) => o.s >= 0.5 && o.s <= 1.7)));
 
 // 3. diffs

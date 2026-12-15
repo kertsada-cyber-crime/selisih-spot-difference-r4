@@ -289,6 +289,8 @@ function endScene(won) {
   const next = (state.sceneIdx + 1) % TOTAL_SCENES;
   $('#endScreen').innerHTML = `
     <div class="end">
+      <div class="endRow">
+      <div class="endMain">
       <div class="endMascot">${mascotSVG(won ? 'celebrate' : 'idle')}</div>
       <h2>${won ? '🎉 ADEGAN SELESAI!' : '😢 BELUM BERHASIL'}</h2>
       <p class="endScene">${sc.emoji} ${sc.worldName} — ${sc.name}</p>
@@ -296,6 +298,9 @@ function endScene(won) {
       <div class="endScore">SKOR <b>${fmt(state.score)}</b></div>
       <p class="endMeta">${state.found.size}/${sc.diffs.length} perbedaan • ${state.mistakes} salah klik • Mode ${modeById(state.mode).name}</p>
       ${won ? `<p class="endCard">🃏 Kartu pos <b>${sc.name}</b> terbuka! (${postcardsDone()}/${TOTAL_SCENES})</p>` : ''}
+      </div>
+      <div class="endThumb">${renderThumb(sc, 'end')}</div>
+      </div>
       <div class="coverBtns">
         ${won ? `<button class="bigbtn" id="nextBtn">▶ ADEGAN BERIKUTNYA</button>` : ''}
         <button class="bigbtn ghost" id="retryBtn">↻ ULANGI ADEGAN</button>

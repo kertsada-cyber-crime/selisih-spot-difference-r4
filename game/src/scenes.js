@@ -13,11 +13,29 @@ function altColor(color) {
   return '#e84c3d';
 }
 
-// Kinds that may sit in the sky band (slots with y < 150): flying, hanging
+// Kinds that may sit in the sky band (slots with y < 250): flying, hanging
 // or tiny light things. Everything else is a ground object — a crab or a
 // bucket floating in the sky reads as a broken artefact.
-const SKY_OK = new Set(['kite', 'balloon', 'butterfly', 'bee', 'parrot', 'eagle', 'rocket', 'planet', 'satellite', 'ufo', 'fireworks', 'moonFace', 'pigeon', 'flower', 'birdhouse', 'lantern', 'flag']);
+// Round 4: flower, birdhouse and flag are OUT. A flower has a stem rooted
+// in the ground (round-3 defect: flower at (360,120) floating in the sky);
+// a birdhouse/flag pole hangs in mid-air with no tree or post under it.
+const SKY_OK = new Set(['kite', 'balloon', 'butterfly', 'bee', 'parrot', 'eagle', 'rocket', 'planet', 'satellite', 'ufo', 'fireworks', 'moonFace', 'pigeon', 'lantern']);
 export { SKY_OK };
+// Upward extent of each prop's drawing in local units (how far above its
+// anchor y the drawing reaches). Default 60 covers every other kind (the
+// tallest of the rest is umbrella/slide at 58). The generator clamps scale
+// so that even after the 'ukuran' diff (s x 1.4) the prop's top stays at
+// y >= 40 — no more giraffe head touching the panel roof (round-3 defect:
+// giraffe s=1.63 with its head at the roof).
+const TOP_EXT = {
+  giraffe: 82, mountain: 88, tree: 82, pine: 78, sandcastle: 72,
+  building: 70, boat: 66, palm: 66, cake: 62, rocket: 58,
+};
+export function topExtent(kind) { return TOP_EXT[kind] ?? 60; }
+// Max scale so the prop's top stays >= 40 even after a x1.4 'ukuran' diff.
+function clampScale(kind, y, s) {
+  return Math.min(s, (y - 40) / (topExtent(kind) * 1.4));
+}
 // Indoor / underwater worlds have no sky band: the whole panel is wall or water.
 const NO_SKY_ZONE = new Set(['kitchen', 'library', 'sea']);
 
@@ -29,7 +47,7 @@ function buildScene(world, wIdx, sIdx) {
     const def = ALL_PROPS[kind];
     const color = world.colors[kind] || '#4a90d9';
     return {
-      kind, x: slot.x, y: slot.y, s: +(slot.s * range(rng, 0.92, 1.08)).toFixed(3),
+      kind, x: slot.x, y: slot.y, s: +clampScale(kind, slot.y, slot.s * range(rng, 0.92, 1.08)).toFixed(3),
       color, color2: altColor(color), seed: hashStr(`${world.id}:${sIdx}:${i}`),
       variant: 0, pattern: 0, expr: 'smile', shadow: true, rot: 0, flip: 1,
       count: undefined, r: def.r,
@@ -51,8 +69,8 @@ function buildScene(world, wIdx, sIdx) {
     const assign = assignBySize(layout.slots.map((_, i) => i), kinds);
     objects = layout.slots.map((slot, i) => makeObj(assign[i], slot, i));
   } else {
-    const skySlots = layout.slots.map((slot, i) => ({ slot, i })).filter(({ slot }) => slot.y < 150);
-    const groundSlots = layout.slots.map((slot, i) => ({ slot, i })).filter(({ slot }) => slot.y >= 150);
+    const skySlots = layout.slots.map((slot, i) => ({ slot, i })).filter(({ slot }) => slot.y < 250);
+    const groundSlots = layout.slots.map((slot, i) => ({ slot, i })).filter(({ slot }) => slot.y >= 250);
     const skyKinds = shuffle(rng, world.pool.filter((k) => SKY_OK.has(k)));
     const groundKinds = shuffle(rng, world.pool.filter((k) => !SKY_OK.has(k)));
     const placed = new Array(layout.slots.length);
@@ -81,7 +99,7 @@ function assignDiffs(scene, world, layout) {
     if (n >= layout.spare.length) return false;
     const spare = layout.spare[n];
     const kind = world.pool[Math.floor(rng() * world.pool.length)];
-    scene.diffs.push({ type: 'tambah', kind, x: spare.x, y: spare.y, s: spare.s, color: world.colors[kind] || '#4a90d9' });
+    scene.diffs.push({ type: 'tambah', kind, x: spare.x, y: spare.y, s: +clampScale(kind, spare.y, spare.s).toFixed(3), color: world.colors[kind] || '#4a90d9' });
     return true;
   };
   for (const type of types) {
