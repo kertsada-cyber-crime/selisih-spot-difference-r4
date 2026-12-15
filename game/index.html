@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SELISIH — Cari Perbedaannya</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div id="hudMascot"></div>
+    <div class="hudcols">
+      <div id="hudRow1" class="hudrow"></div>
+      <div id="hudRow2" class="hudrow"></div>
+    </div>
+  </header>
+  <main id="stage">
+    <section id="coverScreen"></section>
+    <section id="gridScreen" class="hidden"></section>
+    <section id="playScreen" class="hidden">
+      <div id="sceneTitle"></div>
+      <div id="panels">
+        <div class="panel" id="panelA">
+          <div class="paneltag">A</div>
+          <div class="svgwrap" id="wrapA"></div>
+          <div class="paneldots" id="dotsA"></div>
+          <div id="lanternOverlay" class="lantern hidden"></div>
+        </div>
+        <div class="panel" id="panelB">
+          <div class="paneltag">B</div>
+          <div class="svgwrap" id="wrapB"></div>
+          <div class="paneldots" id="dotsB"></div>
+          <div id="lanternOverlayB" class="lantern hidden"></div>
+        </div>
+        <div id="nightOverlay" class="hidden"></div>
+        <div id="zoomLens" class="hidden"><div id="zoomInner"></div></div>
+      </div>
+    </section>
+    <section id="galleryScreen" class="hidden"></section>
+    <section id="endScreen" class="hidden"></section>
+  </main>
+  <div id="toast"></div>
+  <div id="modeMenu" class="dropdown hidden"></div>
+  <div id="overflowMenu" class="dropdown hidden"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
