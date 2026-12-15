@@ -72,24 +72,33 @@ async function main() {
   const metrics = await evalJs(`(() => { const out = []; for (let i = 0; i < 105; i++) out.push(window.__selisih.sceneMetrics(i)); return out; })()`);
   if (metrics.error) { t('scene metrics run without error', false, metrics.error); }
   else {
-    let worstEmpty = 0, worstCenter = 100, minEl = 9999, minBig = 99;
+    let worstEmpty = 0, worstCenter = 100, minEl = 9999, minBigA = 99, minBigB = 99;
     const bad = [];
     metrics.forEach((m, i) => {
       for (const side of ['A', 'B']) {
         if (m[side].elements < minEl) minEl = m[side].elements;
-        if (m[side].bigObjects < minBig) minBig = m[side].bigObjects;
+        // Panel B may lose exactly one big object to the 'hilang' diff, so
+        // its floor is 3 while panel A's is 4.
+        const floor = side === 'A' ? 4 : 3;
+        if (side === 'A') { if (m[side].bigObjects < minBigA) minBigA = m[side].bigObjects; }
+        else if (m[side].bigObjects < minBigB) minBigB = m[side].bigObjects;
         if (m[side].maxEmptyPct > worstEmpty) worstEmpty = m[side].maxEmptyPct;
         if (m[side].centerCoveredPct < worstCenter) worstCenter = m[side].centerCoveredPct;
-        if (m[side].elements < 150 || m[side].bigObjects < 4 || m[side].maxEmptyPct > 8 || m[side].centerCoveredPct < 40) {
+        if (m[side].elements < 150 || m[side].bigObjects < floor || m[side].maxEmptyPct > 8 || m[side].centerCoveredPct < 40) {
           bad.push(`scene ${i} side ${side}: el=${m[side].elements} big=${m[side].bigObjects} empty=${m[side].maxEmptyPct}% center=${m[side].centerCoveredPct}%`);
         }
       }
       if (!m.aNotB) bad.push(`scene ${i}: A == B`);
     });
     t('all panels >= 150 elements', minEl >= 150, `min ${minEl}`);
-    t('all panels >= 4 big objects', minBig >= 4, `min ${minBig}`);
+    t('all A panels >= 4 big objects', minBigA >= 4, `min ${minBigA}`);
+    t('all B panels >= 3 big objects', minBigB >= 3, `min ${minBigB}`);
     t('largest empty square <= 8% everywhere', worstEmpty <= 8, `worst ${worstEmpty}%`);
     t('center zone >= 40% filled everywhere', worstCenter >= 40, `worst ${worstCenter}%`);
+    let worstMidSky = 100;
+    metrics.forEach((m) => { for (const side of ['A', 'B']) if (m[side].midSkyPct < worstMidSky) worstMidSky = m[side].midSkyPct; });
+    console.log(`mid-sky band coverage: worst ${worstMidSky}%`);
+    t('mid-upper sky band >= 35% filled everywhere', worstMidSky >= 35, `worst ${worstMidSky}%`);
     t('A != B for every scene (browser)', bad.filter((b) => b.includes('A == B')).length === 0);
     if (bad.length) console.log('metric failures:\n' + bad.slice(0, 20).join('\n'));
     t('no metric failures', bad.length === 0, `${bad.length} failures`);
@@ -141,13 +150,15 @@ async function main() {
   t('no horizontal overflow at 400px', hud400.docW <= 400, `docW ${hud400.docW}`);
   t('HUD rows do not overflow at 400px', hud400.rows.every((r) => r.sw <= r.cw + 1), JSON.stringify(hud400.rows));
 
-  // ---- shots load without errors ----
+  // ---- shots load without errors; HUD only on the play screen ----
   for (const shot of ['cover', 'play', 'end', 'gallery']) {
     await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url: `http://127.0.0.1:8080/?shot=${shot}` });
     await sleep(900);
     const ok = await evalJs(`window.__selisih ? window.__selisih.state.screen : 'none'`);
     t(`shot=${shot} loads`, ['cover', 'play', 'end', 'gallery'].includes(ok), `screen=${ok}`);
+    const hudHidden = await evalJs(`document.getElementById('hud').classList.contains('hidden')`);
+    t(`HUD ${shot === 'play' ? 'visible' : 'hidden'} on shot=${shot}`, hudHidden === (shot !== 'play'), `hudHidden=${hudHidden}`);
   }
 
   t('0 console errors / exceptions', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));

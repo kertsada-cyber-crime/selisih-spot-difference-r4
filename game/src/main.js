@@ -22,6 +22,9 @@ function showScreen(name) {
   state.screen = name;
   for (const s of ['coverScreen', 'gridScreen', 'playScreen', 'galleryScreen', 'endScreen']) $('#' + s).classList.add('hidden');
   $('#' + name + 'Screen').classList.remove('hidden');
+  // The HUD belongs to play only: on cover / grid / end / gallery it is
+  // redundant (and its score 0 contradicts e.g. 14 open postcards).
+  $('#hud').classList.toggle('hidden', name !== 'play');
   if (name !== 'play') stopTimer();
   renderHUD();
 }
@@ -429,16 +432,22 @@ function sceneMetrics(idx) {
     for (const g of svg.querySelectorAll('g[data-kind]')) {
       const b = g.getBoundingClientRect();
       const area = b.width * b.height;
-      // visually large: substantial area + a large span in at least one axis
-      const chunky = b.width >= 55 && b.height >= 40;
-      const tall = b.height >= 90 && b.width >= 25;
-      const wide = b.width >= 100 && b.height >= 30;
+      // Visually large: substantial area + a large span in at least one axis.
+      // Gates are set for naturally narrow props (coral 52x78, flag 44x84,
+      // eagle 87x31): area >= 2500 is the real size criterion, the shape
+      // gates only exclude thin lines and specks.
+      const chunky = b.width >= 45 && b.height >= 35;
+      const tall = b.height >= 80 && b.width >= 22;
+      const wide = b.width >= 85 && b.height >= 28;
       if (area >= 2500 && (chunky || tall || wide)) big++;
     }
     for (const e of els) {
       if (e.tagName === 'defs' || e.closest('defs')) continue;
       const b = e.getBoundingClientRect();
       if (!b.width || !b.height) continue;
+      // The full-panel sky gradient rect would mark every cell covered:
+      // exclude near-full-panel backdrops so coverage measures real content.
+      if (b.width * b.height >= 0.95 * 640 * 400) continue;
       const x0 = Math.max(0, Math.floor((b.left - rect.left) / cw)), x1 = Math.min(cols - 1, Math.floor((b.right - rect.left) / cw));
       const y0 = Math.max(0, Math.floor((b.top - rect.top) / ch)), y1 = Math.min(rows - 1, Math.floor((b.bottom - rect.top) / ch));
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) covered[y][x] = true;
@@ -455,10 +464,15 @@ function sceneMetrics(idx) {
     // center zone coverage (x 40-60%, y 35-65%)
     let cc = 0, ct = 0;
     for (let y = 6; y <= 11; y++) for (let x = 11; x <= 17; x++) { ct++; if (covered[y][x]) cc++; }
+    // mid-upper sky band coverage (x 28-72%, y 11-44%): clouds/birds/stars
+    // must fill the wide band above the props instead of leaving it empty.
+    let mc = 0, mt = 0;
+    for (let y = 2; y <= 7; y++) for (let x = 8; x <= 20; x++) { mt++; if (covered[y][x]) mc++; }
     out[side] = {
       elements: els.length, bigObjects: big,
       maxEmptySquareCells: maxSq, maxEmptyPct: +((maxSq * maxSq * cw * ch) / (640 * 400) * 100).toFixed(2),
       centerCoveredPct: +(cc / ct * 100).toFixed(1),
+      midSkyPct: +(mc / mt * 100).toFixed(1),
     };
   }
   const a = host.querySelector('svg[data-side="A"]').outerHTML;
@@ -485,6 +499,7 @@ document.addEventListener('keydown', (e) => {
 bindPanelsMouse();
 const params = new URLSearchParams(location.search);
 const shot = params.get('shot');
+if (shot) document.body.classList.add('shot'); // compact 1280x480 framing
 renderCover();
 renderHUD();
 if (shot) applyShot(shot);

@@ -35,18 +35,31 @@ function buildScene(world, wIdx, sIdx) {
       count: undefined, r: def.r,
     };
   };
+  // Big slots host the biggest kinds, small slots the smallest kinds, so the
+  // layout's mass distribution (centre / left / right / split) is clearly
+  // visible even at gallery-thumbnail scale.
+  const assignBySize = (slotIdxs, kindList) => {
+    const sorted = [...slotIdxs].sort((a, b) => layout.slots[b].s - layout.slots[a].s);
+    const ks = [...kindList].sort((a, b) => ALL_PROPS[b].r - ALL_PROPS[a].r);
+    const out = new Array(layout.slots.length);
+    sorted.forEach((si, j) => { out[si] = ks[j % ks.length]; });
+    return out;
+  };
   let objects;
   if (NO_SKY_ZONE.has(world.id)) {
     const kinds = shuffle(rng, world.pool);
-    objects = layout.slots.map((slot, i) => makeObj(kinds[i % kinds.length], slot, i));
+    const assign = assignBySize(layout.slots.map((_, i) => i), kinds);
+    objects = layout.slots.map((slot, i) => makeObj(assign[i], slot, i));
   } else {
     const skySlots = layout.slots.map((slot, i) => ({ slot, i })).filter(({ slot }) => slot.y < 150);
     const groundSlots = layout.slots.map((slot, i) => ({ slot, i })).filter(({ slot }) => slot.y >= 150);
     const skyKinds = shuffle(rng, world.pool.filter((k) => SKY_OK.has(k)));
     const groundKinds = shuffle(rng, world.pool.filter((k) => !SKY_OK.has(k)));
     const placed = new Array(layout.slots.length);
-    skySlots.forEach(({ slot, i }, j) => { placed[i] = makeObj(skyKinds[j % skyKinds.length], slot, i); });
-    groundSlots.forEach(({ slot, i }, j) => { placed[i] = makeObj(groundKinds[j % groundKinds.length], slot, i); });
+    const skyAssign = assignBySize(skySlots.map(({ i }) => i), skyKinds);
+    const groundAssign = assignBySize(groundSlots.map(({ i }) => i), groundKinds);
+    skySlots.forEach(({ slot, i }) => { placed[i] = makeObj(skyAssign[i], slot, i); });
+    groundSlots.forEach(({ slot, i }) => { placed[i] = makeObj(groundAssign[i], slot, i); });
     objects = placed;
   }
   const scene = {
@@ -153,7 +166,10 @@ export function renderPanel(scene, side, ns = 'play') {
     + `<rect x="0" y="${world.groundY}" width="640" height="${400 - world.groundY}" fill="${world.ground[0]}"/>`
     + `<rect x="0" y="${world.groundY}" width="640" height="7" fill="${world.ground[1]}"/>`;
   // library wall uses wall gradient: bg() references url(#wall) — rewrite to this panel's id
-  inner += world.bg(rng).replaceAll('url(#wall)', `url(#wall${gid})`);
+  // The second bg() argument is the scene's index inside its world (0-6):
+  // worlds shift their big background features by it, so the 7 scenes of
+  // one world read as different compositions (same for A and B).
+  inner += world.bg(rng, scene.idx % 7).replaceAll('url(#wall)', `url(#wall${gid})`);
   for (const o of objs) {
     const def = ALL_PROPS[o.kind];
     const shadow = o.shadow !== false && !NO_SHADOW.has(o.kind)

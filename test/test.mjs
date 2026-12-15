@@ -37,6 +37,30 @@ t('scene names unique per world', WORLDS.every((w) => new Set(w.names).size === 
 t('all 4 layouts used', new Set(SCENES.map((s) => s.layoutId)).size === 4, [...new Set(SCENES.map((s) => s.layoutId))].join(','));
 t('each world uses all 4 layouts', WORLDS.every((w) => new Set(SCENES.filter((s) => s.worldId === w.id).map((s) => s.layoutId)).size === 4));
 t('layout ids match LAYOUTS', SCENES.every((s) => LAYOUTS.some((l) => l.id === s.layoutId)));
+// layout mass must read as clearly different compositions (weighted centroid
+// of slots by scale^2): centre ~320, left-heavy <= 275, right-heavy >= 365.
+const centroid = (l) => {
+  let sx = 0, sw = 0;
+  for (const s of l.slots) { const w = s.s * s.s; sx += s.x * w; sw += w; }
+  return sx / sw;
+};
+const byId = Object.fromEntries(LAYOUTS.map((l) => [l.id, l]));
+t('panggung centroid is central', centroid(byId['panggung']) >= 295 && centroid(byId['panggung']) <= 345, `got ${centroid(byId['panggung']).toFixed(0)}`);
+t('kiri-berat centroid is left', centroid(byId['kiri-berat']) <= 275, `got ${centroid(byId['kiri-berat']).toFixed(0)}`);
+t('kanan-berat centroid is right', centroid(byId['kanan-berat']) >= 365, `got ${centroid(byId['kanan-berat']).toFixed(0)}`);
+t('simetris centroid is central', centroid(byId['simetris']) >= 295 && centroid(byId['simetris']) <= 345, `got ${centroid(byId['simetris']).toFixed(0)}`);
+t('simetris splits its two biggest props left+right', (() => {
+  const big = [...byId['simetris'].slots].sort((a, b) => b.s - a.s).slice(0, 2);
+  return big[0].s >= 1.3 && big[1].s >= 1.3 && ((big[0].x < 320) !== (big[1].x < 320));
+})());
+t('kiri-berat biggest prop is on the left', [...byId['kiri-berat'].slots].sort((a, b) => b.s - a.s)[0].x < 200);
+t('kanan-berat biggest prop is on the right', [...byId['kanan-berat'].slots].sort((a, b) => b.s - a.s)[0].x > 440);
+t('panggung biggest prop is central', Math.abs([...byId['panggung'].slots].sort((a, b) => b.s - a.s)[0].x - 320) <= 40);
+t('heavy layouts keep only small props on the light side', (() => {
+  const light = (l, side) => l.slots.filter((s) => (side === 'right' ? s.x > 400 : s.x < 240));
+  return light(byId['kiri-berat'], 'right').every((s) => s.s <= 0.65)
+    && light(byId['kanan-berat'], 'left').every((s) => s.s <= 0.65);
+})());
 t('each scene has 11-13 objects', SCENES.every((s) => s.objects.length >= 11 && s.objects.length <= 13), `min ${Math.min(...SCENES.map((s) => s.objects.length))} max ${Math.max(...SCENES.map((s) => s.objects.length))}`);
 t('object coords inside panel', SCENES.every((s) => s.objects.every((o) => o.x >= 30 && o.x <= 610 && o.y >= 30 && o.y <= 370)));
 t('no ground object floats in the sky band (outdoor worlds)', SCENES.every((s) => {

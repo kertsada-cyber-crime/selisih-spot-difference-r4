@@ -119,6 +119,45 @@ button.pill.btn:disabled { opacity: .45; cursor: default; }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: #26221f; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: all .25s; z-index: 60; max-width: 90vw; text-align: center; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* ---------- shot mode (?shot=...): compact framing for 1280x480 shots ---------- */
+body.shot #app { padding: 4px 12px 6px; }
+body.shot #hud { padding: 4px 8px; }
+body.shot #hudMascot { width: 40px; height: 40px; flex-basis: 40px; }
+body.shot #hudMascot svg { width: 40px; height: 40px; }
+body.shot .pill { font-size: 12px; padding: 3px 8px; }
+body.shot .pill.score { font-size: 12px; }
+body.shot .pill.score b { font-size: 14px; }
+body.shot .brand { font-size: 15px; }
+body.shot #stage { margin-top: 6px; }
+body.shot #sceneTitle { margin: 1px 0 4px; font-size: 13px; }
+body.shot #sceneTitle b { font-size: 15px; }
+body.shot #panels { max-width: 1080px; margin: 0 auto; }
+body.shot .paneldots { padding: 3px 4px; }
+body.shot .dot { width: 11px; height: 11px; }
+body.shot #toast { display: none; }
+body.shot .cover { padding: 4px 14px 6px; }
+body.shot .coverMascot { width: 46px; height: 46px; }
+body.shot .coverMascot svg { width: 46px; height: 46px; }
+body.shot .cover h1 { font-size: 28px; }
+body.shot .tagline { font-size: 13px; }
+body.shot .bigNums { margin: 4px 0; }
+body.shot .bigNums span { padding: 4px 10px; }
+body.shot .bigNums b { font-size: 16px; }
+body.shot .coverThumbs { margin: 2px 0 5px; gap: 12px; }
+body.shot .coverThumbs figure { width: 31%; max-width: 270px; }
+body.shot .bigbtn { padding: 8px 16px; font-size: 14px; }
+body.shot .modeChips { margin: 4px 0; }
+body.shot .chip { padding: 4px 10px; font-size: 12px; }
+body.shot .how { font-size: 12px; }
+body.shot .end { padding: 10px 16px; }
+body.shot .endMascot { width: 84px; height: 84px; }
+body.shot .endMascot svg { width: 84px; height: 84px; }
+body.shot .end h2 { font-size: 26px; margin: 4px 0; }
+body.shot .endStars { font-size: 30px; margin: 5px 0; }
+body.shot .gridWrap { padding: 10px 14px; }
+body.shot .gridWrap h2 { font-size: 19px; }
+body.shot .cardThumb, body.shot .lockedThumb { height: 84px; }
+
 /* ---------- responsive: HUD at 400px wide ---------- */
 @media (max-width: 640px) {
   #app { padding: 6px 6px 14px; }

@@ -42,20 +42,25 @@ function moonFace(x, y, r) {
     + `<path d="M ${x - r * 0.3} ${y + r * 0.2} Q ${x} ${y + r * 0.45} ${x + r * 0.3} ${y + r * 0.2}" stroke="#26221f" stroke-width="${r * 0.06}" fill="none" stroke-linecap="round"/>`;
 }
 
-// generic sky filler: clouds in 3 zones + giant cloud + birds / stars
+// generic sky filler: clouds in 3 zones + a second cloud row filling the
+// mid-upper sky band (y ~110-165, spread full width) + giant cloud + birds /
+// stars. Cloud positions are rng-driven, so every scene's sky reads
+// differently (also at thumbnail scale); the mid row closes the wide empty
+// band that used to sit above the props.
 function skyFill(rng, w, opts = {}) {
   const { clouds = true, birds = 5, stars = 0, cloudColor = '#ffffff', dark = false } = opts;
   let s = '';
   if (clouds) {
-    s += cloud(90, 52, 1.1, cloudColor);
-    s += cloud(320, 34, 1.7, cloudColor, 0.85);
-    s += cloud(540, 58, 1.2, cloudColor);
-    s += cloud(180, 96, 0.8, cloudColor, 0.7);
-    s += cloud(460, 100, 0.9, cloudColor, 0.7);
-    s += `<rect x="0" y="118" width="640" height="7" fill="${cloudColor}" opacity="0.35"/>`;
-    s += `<rect x="0" y="132" width="640" height="4" fill="${cloudColor}" opacity="0.25"/>`;
+    s += cloud(50 + rng() * 90, 36 + rng() * 28, 1.0 + rng() * 0.3, cloudColor);
+    s += cloud(260 + rng() * 120, 26 + rng() * 24, 1.5 + rng() * 0.4, cloudColor, 0.85);
+    s += cloud(490 + rng() * 90, 40 + rng() * 30, 1.1 + rng() * 0.3, cloudColor);
+    s += cloud(60 + rng() * 110, 118 + rng() * 26, 0.75 + rng() * 0.25, cloudColor, 0.7);
+    s += cloud(250 + rng() * 110, 126 + rng() * 26, 0.85 + rng() * 0.25, cloudColor, 0.7);
+    s += cloud(440 + rng() * 110, 118 + rng() * 26, 0.8 + rng() * 0.25, cloudColor, 0.7);
+    s += `<rect x="0" y="168" width="640" height="6" fill="${cloudColor}" opacity="0.3"/>`;
+    s += `<rect x="0" y="182" width="640" height="4" fill="${cloudColor}" opacity="0.2"/>`;
   }
-  for (let i = 0; i < birds; i++) s += bird(60 + rng() * 520, 40 + rng() * 110, 0.8 + rng() * 0.7, dark ? '#cfd4ff' : '#3a3a3a');
+  for (let i = 0; i < birds; i++) s += bird(60 + rng() * 520, 40 + rng() * 150, 0.8 + rng() * 0.7, dark ? '#cfd4ff' : '#3a3a3a');
   for (let i = 0; i < stars; i++) s += star4(30 + rng() * 580, 20 + rng() * 180, 3 + rng() * 5, rng() > 0.5 ? '#fff' : '#ffe9a8');
   return s;
 }
@@ -82,16 +87,18 @@ export const WORLDS = [
     pool: ['palm', 'umbrella', 'sandcastle', 'boat', 'crab', 'bucket', 'shell', 'starfish', 'beachball', 'island', 'tree', 'flower', 'kite', 'butterfly'],
     colors: { palm: '#2f9e5f', umbrella: '#ff5d5d', sandcastle: '#f2cf8f', boat: '#ffffff', crab: '#ff6b4a', bucket: '#e84c3d', shell: '#ffb3c7', starfish: '#ff9f43', beachball: '#ff5d5d', island: '#2f9e5f', tree: '#2f9e5f', flower: '#ff6b9d', kite: '#ff5d5d', butterfly: '#b678e8' },
     names: ['Senja di Pantai', 'Pasir & Ombak', 'Payung Merah', 'Perahu Layar', 'Istana Pasir', 'Kepiting Kecil', 'Bola Pantai'],
-    bg(rng) {
+    bg(rng, v = 3) {
       let s = '';
       // sea band in the MIDDLE (y 150-268) filled: waves + sailboat + whale + island
+      // The big sea features slide across the panel per scene (v = 0..6),
+      // so the 7 beach thumbnails read as different compositions.
+      const boatX = 200 + v * 40, islX = 70 + v * 18, whaleX = 430 + v * 20;
       s += `<rect x="0" y="150" width="640" height="118" fill="#2e9fd9"/>`;
       s += `<rect x="0" y="150" width="640" height="10" fill="#7cc3e8"/>`;
       for (let i = 0; i < 5; i++) s += `<path d="M ${i * 140 - 20} ${176 + (i % 2) * 26} Q ${i * 140 + 30} ${166 + (i % 2) * 26} ${i * 140 + 80} ${176 + (i % 2) * 26}" stroke="#bfe3f2" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-      s += `<path d="M -46 196 L 46 196 L 34 222 L -34 222 Z" fill="#b5533c" transform="translate(320 0)"/>`;
-      s += `<rect x="317" y="128" width="5" height="70" fill="#6b4423"/><polygon points="322,130 322,188 364,188" fill="#fff"/><polygon points="318,136 318,188 282,188" fill="#ff8c42"/>`;
-      s += `<ellipse cx="120" cy="216" rx="52" ry="12" fill="#f2cf8f"/><path d="M 116 212 Q 112 192 120 174 Q 126 192 124 212 Z" fill="#8a5a2b"/><path d="M 120 174 Q 96 170 88 190 Q 106 186 114 180 M 120 174 Q 144 168 152 188 Q 134 186 126 180" stroke="#2f9e5f" stroke-width="6" fill="none" stroke-linecap="round"/>`;
-      s += `<path d="M 470 210 Q 470 188 512 184 Q 554 188 554 210 Q 542 224 512 224 Q 482 224 470 210 Z" fill="#5b7fa6"/><path d="M 500 182 Q 504 168 508 182 M 514 182 Q 518 166 522 182" stroke="#bfe3f2" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+      s += `<g transform="translate(${boatX - 320} 0)"><path d="M -46 196 L 46 196 L 34 222 L -34 222 Z" fill="#b5533c"/><rect x="317" y="128" width="5" height="70" fill="#6b4423"/><polygon points="322,130 322,188 364,188" fill="#fff"/><polygon points="318,136 318,188 282,188" fill="#ff8c42"/></g>`;
+      s += `<g transform="translate(${islX - 120} 0)"><ellipse cx="120" cy="216" rx="52" ry="12" fill="#f2cf8f"/><path d="M 116 212 Q 112 192 120 174 Q 126 192 124 212 Z" fill="#8a5a2b"/><path d="M 120 174 Q 96 170 88 190 Q 106 186 114 180 M 120 174 Q 144 168 152 188 Q 134 186 126 180" stroke="#2f9e5f" stroke-width="6" fill="none" stroke-linecap="round"/></g>`;
+      s += `<g transform="translate(${whaleX - 512} 0)"><path d="M 470 210 Q 470 188 512 184 Q 554 188 554 210 Q 542 224 512 224 Q 482 224 470 210 Z" fill="#5b7fa6"/><path d="M 500 182 Q 504 168 508 182 M 514 182 Q 518 166 522 182" stroke="#bfe3f2" stroke-width="3" fill="none" stroke-linecap="round"/></g>`;
       s += skyFill(rng, this, { birds: 6 });
       s += sunFace(560, 62, 30);
       s += groundFill(rng, this, 280, 392, 'pebble');
@@ -104,9 +111,9 @@ export const WORLDS = [
     pool: ['tree', 'fountain', 'bench', 'birdhouse', 'butterfly', 'bee', 'kite', 'wateringCan', 'flower', 'bush', 'mushroom', 'rock'],
     colors: { tree: '#2e8b57', fountain: '#9aa5b1', bench: '#8a5a2b', birdhouse: '#e84c3d', butterfly: '#b678e8', bee: '#f2c531', kite: '#ff5d5d', wateringCan: '#4a90d9', flower: '#ff6b9d', bush: '#3a9e4f', mushroom: '#e84c3d', rock: '#9aa5b1' },
     names: ['Pagi di Taman', 'Air Mancur', 'Kupu-Kupu', 'Rumah Burung', 'Bangku Taman', 'Layang-Layang', 'Bunga Mekar'],
-    bg(rng) {
-      let s = skyFill(rng, this, { birds: 6 }) + sunFace(96, 58, 28);
-      s += `<ellipse cx="120" cy="300" rx="180" ry="26" fill="#6ab85c"/><ellipse cx="520" cy="306" rx="170" ry="24" fill="#6ab85c"/>`;
+    bg(rng, v = 3) {
+      let s = skyFill(rng, this, { birds: 6 }) + sunFace(90 + v * 70, 58, 28);
+      s += `<ellipse cx="${110 + v * 20}" cy="300" rx="180" ry="26" fill="#6ab85c"/><ellipse cx="${520 - v * 18}" cy="306" rx="170" ry="24" fill="#6ab85c"/>`;
       s += groundFill(rng, this, 300, 392, 'flower');
       return s;
     },
@@ -117,9 +124,9 @@ export const WORLDS = [
     pool: ['giraffe', 'elephant', 'lion', 'zebra', 'panda', 'monkey', 'flamingo', 'fence', 'tree', 'bush', 'flower', 'rock', 'balloon', 'butterfly'],
     colors: { giraffe: '#f2b544', elephant: '#8d9bb5', lion: '#f2b544', zebra: '#f5f2ea', panda: '#f5f2ea', monkey: '#a5672a', flamingo: '#ff8fb3', fence: '#b07a3e', tree: '#2e8b57', bush: '#3a9e4f', flower: '#ff6b9d', rock: '#9aa5b1', balloon: '#ff5d5d', butterfly: '#b678e8' },
     names: ['Jerapah Tinggi', 'Gajah Besar', 'Singa Bersurai', 'Zebra Belang', 'Panda Lucu', 'Monyet Lincah', 'Flamingo Merah Muda'],
-    bg(rng) {
-      let s = skyFill(rng, this, { birds: 4 }) + sunFace(540, 56, 28);
-      s += `<ellipse cx="150" cy="300" rx="190" ry="24" fill="#c8a85e"/><ellipse cx="500" cy="304" rx="160" ry="22" fill="#c8a85e"/>`;
+    bg(rng, v = 3) {
+      let s = skyFill(rng, this, { birds: 4 }) + sunFace(500 - v * 60, 56, 28);
+      s += `<ellipse cx="${120 + v * 25}" cy="300" rx="190" ry="24" fill="#c8a85e"/><ellipse cx="${520 - v * 20}" cy="304" rx="160" ry="22" fill="#c8a85e"/>`;
       s += groundFill(rng, this, 302, 392, 'grass');
       return s;
     },
@@ -213,6 +220,18 @@ export const WORLDS = [
       let s = '';
       s += `<path d="M 0 26 L 640 26 M 0 52 L 640 52" stroke="#e8a34c" stroke-width="3" opacity="0.6"/>`;
       for (let i = 0; i < 6; i++) s += `<path d="M ${40 + i * 110} 40 L ${40 + i * 110} 76" stroke="#e8a34c" stroke-width="8"/>`;
+      // mid-wall band (y 80-170) is bare wall without this: bunting + a long
+      // shelf of spice jars spread across the full width.
+      s += `<path d="M 0 84 L 640 84" stroke="#8a5a2b" stroke-width="3"/>`;
+      for (let i = 0; i < 8; i++) {
+        const x = 40 + i * 80;
+        s += `<polygon points="${x},84 ${x + 22},84 ${x + 11},106" fill="${['#e84c3d', '#4a90d9', '#5cb85c', '#f2a541'][i % 4]}"/>`;
+      }
+      s += `<rect x="0" y="128" width="640" height="8" fill="#8a5a2b"/>`;
+      for (let i = 0; i < 8; i++) {
+        const x = 50 + i * 78;
+        s += `<rect x="${x}" y="100" width="26" height="28" rx="4" fill="${['#e84c3d', '#4a90d9', '#5cb85c', '#f2a541', '#b678e8', '#ff8fb3', '#7cc3e8', '#e8b96a'][i]}"/><rect x="${x + 4}" y="94" width="18" height="7" rx="2" fill="#8a5a2b"/><rect x="${x + 5}" y="108" width="16" height="12" rx="2" fill="#fff" opacity="0.35"/>`;
+      }
       s += `<rect x="0" y="300" width="640" height="8" fill="#8a5a2b"/>`;
       s += `<ellipse cx="120" cy="330" rx="120" ry="12" fill="#c98d4b"/><ellipse cx="520" cy="336" rx="120" ry="12" fill="#c98d4b"/>`;
       for (let i = 0; i < 8; i++) s += flowerSmall(40 + rng() * 560, 320 + rng() * 60, 0.9, ['#ff6b9d', '#ffd166'][i % 2]);

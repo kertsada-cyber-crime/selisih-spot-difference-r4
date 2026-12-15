@@ -16,7 +16,7 @@ const SHOTS = [
 const server = spawn('node', ['serve.ts', '--port', '8080'], { cwd: process.cwd(), stdio: 'ignore' });
 const chrome = spawn(CHROME, [
   '--remote-debugging-port=9231', '--user-data-dir=/tmp/chrome-selisih-shots',
-  '--window-size=1280,720', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', 'about:blank',
+  '--window-size=1280,480', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', 'about:blank',
 ], { stdio: 'ignore' });
 
 async function main() {
@@ -44,7 +44,7 @@ async function main() {
   };
   await send('Runtime.enable');
   await send('Page.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 480, deviceScaleFactor: 1, mobile: false });
   mkdirSync('screenshots', { recursive: true });
   for (const shot of SHOTS) {
     await send('Page.navigate', { url: `http://127.0.0.1:8080/${shot.query}` });
@@ -53,7 +53,7 @@ async function main() {
       if ((await evalJs(`window.__selisih ? 'y' : 'n'`)) === 'y') break;
     }
     await sleep(1200);
-    const state = await evalJs(`(() => { const s = window.__selisih.state; return { screen: s.screen, score: s.score, found: s.found.size, cards: s.completed.size, end: s.endInfo }; })()`);
+    const state = await evalJs(`(() => { const s = window.__selisih.state; return { screen: s.screen, score: s.score, found: s.found.size, cards: s.completed.size, end: s.endInfo, vp: window.innerWidth + 'x' + window.innerHeight, hudHidden: document.getElementById('hud').classList.contains('hidden'), docH: document.documentElement.scrollHeight }; })()`);
     const cap = await send('Page.captureScreenshot', { format: 'jpeg', quality: 82 });
     const buf = Buffer.from(cap.result.data, 'base64');
     writeFileSync(`screenshots/${shot.name}`, buf);
